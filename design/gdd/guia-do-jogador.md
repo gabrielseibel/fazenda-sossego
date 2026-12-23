@@ -51,6 +51,11 @@ coloca um funcionário na máquina do jogador; ele faz um serviço de cada vez (
 pulverizar), troca de equipamento sozinho e devolve o volante ao primeiro toque no controle.
 A aba Equipe mostra o que cada máquina faz e permite pausar um serviço para toda a equipe.
 
+### 3.6 Versão 2 no guia
+Três páginas novas: Níveis, solo e clima · Bichos, açude e abelhas · Agroindústria e visitas.
+Quem tem save da versão 1 vê, uma única vez, a janela "Roça & Roll 2" com as novidades.
+O botão 🏡 do topo mostra o nível e a porcentagem que falta para o próximo.
+
 ## 4. Fórmulas
 - Progresso do passo = min(1, atual / meta).
 - % maduro do campo (visível com a câmera afastada) = lotes maduros / lotes do campo.
