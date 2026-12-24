@@ -5,10 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#2d5a27">
 <title>Roça &amp; Roll</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&text=0123456789%24.%2C%3A%2F%25%2B-kx%E2%98%85&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/pixelify-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/silkscreen-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+/* fontes no próprio site: o texto aparece na hora e troca quando a fonte chega */
+@font-face{font-family:'Pixelify Sans';font-weight:400 700;font-display:swap;src:url(fonts/pixelify-sans-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Pixelify Sans';font-weight:400 700;font-display:swap;src:url(fonts/pixelify-sans-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Pixelify Sans';font-weight:400 700;font-display:swap;src:url(fonts/pixelify-sans-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Silkscreen';font-weight:400;font-display:swap;src:url(fonts/silkscreen-400.woff2) format('woff2');unicode-range:U+24-25,U+2b-3a,U+6b,U+78,U+2605}
+@font-face{font-family:'Silkscreen';font-weight:700;font-display:swap;src:url(fonts/silkscreen-700.woff2) format('woff2');unicode-range:U+24-25,U+2b-3a,U+6b,U+78,U+2605}
 :root{--cream:#f6ecd0;--cream2:#e9d9ae;--ink:#33241a;--wood:#8a5a36;--wood2:#6b4226;--green:#4c9a3c;--green2:#2f6b2a;--gold:#f2c230;--red:#d9482b;--blue:#3d7fd9}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#2d5a27;font-family:'Silkscreen','Pixelify Sans','Courier New',monospace;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
@@ -188,7 +193,7 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px so
 <div class="ovl show" id="title"><div class="box">
   <div class="logo">ROÇA<span>&amp; ROLL</span></div>
   <div class="sub">Comece com casa, celeiro e um pedaço de terra. Plante, crie bichos, encha o açude, abra a agroindústria e receba visitas.</div>
-  <button class="btn g" id="bPlay">▶ Jogar</button>
+  <button class="btn g" id="bPlay" disabled>⏳ Carregando…</button>
   <button class="btn w" id="bHow">📖 Como jogar</button>
   <button class="btn w" id="bNew" style="display:none">Novo jogo</button>
   <div class="help"><b>PC:</b> WASD ou setas para dirigir · 1–4 equipamento · Q desce/a pé · F ação · 5 ajudante · L loja · G guia<br><b>Celular:</b> arraste o dedo na tela para dirigir o trator</div>
@@ -1216,14 +1221,17 @@ function doAct(){if(!act)return;const a=act;if(a.k==='ev')resolveEv(a.e);else if
 const CANOGG=(()=>{try{return!!new Audio().canPlayType('audio/ogg; codecs="vorbis"')}catch(e){return false}})();
 const POOLS={primavera:['orvalho','varanda','rede','folhas'],verao:['feno','rede','varanda','orvalho'],outono:['folhas','chuva','varanda','noite'],inverno:['neve','chuva','noite','folhas'],noite:['noite','neve','chuva','rede'],chuva:['chuva','folhas','noite','neve'],vila:['praca','varanda','feno'],mina:['mina','neve','noite']};
 const TNAME={orvalho:'Manhã de orvalho',varanda:'Café na varanda',feno:'Sol de feno',rede:'Rede na sombra',folhas:'Folhas no quintal',chuva:'Chuva no telhado',neve:'Neve na janela',noite:'Noite estrelada',praca:'Praça da vila',mina:'Fundo da mina'};
-const BG={cur:null,pool:'',old:[],last:''};
+const BG={cur:null,pool:'',old:[],last:'',wait:0,fail:0};
+/* música que não baixou: tenta outra em 5 s, 10 s, 20 s... até 60 s, ou logo que a internet voltar */
+function bgmFail(a){if(BG.cur!==a)return;BG.cur=null;BG.wait=performance.now()+Math.min(60,5*2**BG.fail++)*1000}
+addEventListener('online',()=>{BG.wait=0;BG.fail=0});
 function poolNow(){if(MODE==='mine')return'mina';const A=ACT(),x=A.x/T,y=A.y/T;if(x>48&&x<75&&y>52&&y<82)return'vila';if(rain>0&&!snow)return'chuva';return S.tod<.22||S.tod>.82?'noite':['primavera','verao','outono','inverno'][season()]}
 function bgmStart(pool){const L=POOLS[pool].filter(n=>n!==BG.last),n=L[Math.random()*L.length|0]||POOLS[pool][0];BG.last=n;BG.pool=pool;
- try{const a=new Audio('music/'+n+(CANOGG?'.ogg':'.mp3'));a.volume=0;a.onended=()=>{if(BG.cur===a)BG.cur=null};BG.cur=a;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});if(started){const np=$('#np');np.textContent='🎵 '+TNAME[n];np.classList.add('on');clearTimeout(np._t);np._t=setTimeout(()=>np.classList.remove('on'),4500)}}catch(e){BG.cur=null}}
+ try{const a=new Audio('music/'+n+(CANOGG?'.ogg':'.mp3'));a.volume=0;a.onended=()=>{if(BG.cur===a)BG.cur=null};a.onerror=()=>bgmFail(a);a.onplaying=()=>{BG.fail=0};BG.cur=a;const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});if(started){const np=$('#np');np.textContent='🎵 '+TNAME[n];np.classList.add('on');clearTimeout(np._t);np._t=setTimeout(()=>np.classList.remove('on'),4500)}}catch(e){BG.cur=null}}
 function music(dt){if(!started)return;
  if(!S.sound){if(BG.cur){BG.old.push(BG.cur);BG.cur=null;BG.pool=''}}
  else{const want=poolNow(),place=want==='vila'||want==='mina'||BG.pool==='vila'||BG.pool==='mina';
-  if(!BG.cur||(place&&want!==BG.pool)){if(BG.cur)BG.old.push(BG.cur);bgmStart(want)}
+  if(!BG.cur||(place&&want!==BG.pool)){if(BG.cur){BG.old.push(BG.cur);BG.cur=null}if(performance.now()>=BG.wait)bgmStart(want)}
   else{const a=BG.cur;if(a.paused&&!a.ended){const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{})}const tg=.5*PREF.mv*(paused?.35:1);a.volume=Math.max(0,Math.min(1,a.volume+(tg>a.volume?1:-1)*Math.min(Math.abs(tg-a.volume),dt*.2)))}}
  for(let i=BG.old.length-1;i>=0;i--){const a=BG.old[i];a.volume=Math.max(0,a.volume-dt*.3);if(a.volume<=0){a.pause();BG.old.splice(i,1)}}}
 /* progresso enquanto o jogador esteve fora */
@@ -1994,7 +2002,7 @@ S=newState();let had=false,corrupt=false;try{had=load();if(had)localStorage.setI
 $('#bTalk').onclick=doAct;$('#bBomb').onclick=bomb;$('#bSonar').onclick=sonar;$('#bExit').onclick=()=>{if(MODE==='mine')exitMine()};$('#tforge').onclick=()=>{closeTalk();tab='forja';openShop()};$('#bFoot').onclick=alight;$('#events').onclick=e=>{const d=e.target.closest('[data-ev]');if(!d)return;const ev=EVS.find(x=>x.id===+d.dataset.ev);if(ev&&ev.pos){GOAL={ev};toast('📍 Siga a seta dourada até '+ev.ico+'.')}};
 setInterval(()=>{if(document.hidden&&started&&!paused){for(let i=0;i<20;i++)step(.05)}},1000);$('#tbye').onclick=closeTalk;
 $('#tgift').onclick=()=>{if(!talk||talk.gc<0)return;const p=talk.p,fr=frOf(p.id),c=talk.gc;take(c,10);fr.gday=S.day;sfx.buy();if(c===p.fav){addFr(p,60);say('É o meu preferido! '+CROPS[c].name+' fresquinho... Você me conhece mesmo!')}else{addFr(p,30);say('Que gentileza! Obrigado pelo presente. '+CROPS[c].ico)}refreshTalk();hud();save()};
-if(had){$('#bPlay').textContent='▶ Continuar';$('#bNew').style.display=''}
+$('#bPlay').disabled=false;$('#bPlay').textContent=had?'▶ Continuar':'▶ Jogar';if(had)$('#bNew').style.display='';
 $('#bPlay').onclick=()=>{if(staleTitle){$('#bPlay').textContent='Atualizando o save…';location.reload();return}initAudio();if(AC&&AC.state==='suspended')AC.resume();if(had)catchUp();started=true;$('#title').classList.remove('show');sfx.buy();
 hud();if(had&&S.news<2){S.news=2;$('#news').classList.add('show')}else S.news=2};
 let armed=0;$('#bNew').onclick=()=>{if(!armed){armed=1;$('#bNew').textContent='Apagar o progresso? Toque de novo';$('#bNew').classList.add('r');return}
