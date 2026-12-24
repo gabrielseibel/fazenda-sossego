@@ -166,6 +166,7 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px so
     <div class="orow"><label>🔊 Som do jogo</label><button class="btn w" id="oMute"></button></div>
     <div class="orow"><label>🌀 Reduzir movimento <small style="display:block;font-weight:500;font-size:12px;opacity:.75">tira o tremor de tela</small></label><button class="btn w" id="oRm"></button></div>
     <div class="orow"><label>⏸️ Pausar o tempo <small style="display:block;font-weight:500;font-size:12px;opacity:.75">ajudantes e plantações também param</small></label><button class="btn g" id="oPause">Pausar</button></div>
+    <div class="orow"><label>📊 Enviar medições de velocidade <small style="display:block;font-weight:500;font-size:12px;opacity:.75">anônimas: tempo para abrir, fluidez, travadas, tipo de aparelho e versão. Sem nome nem save.</small></label><button class="btn w" id="oMed"></button></div>
     <div style="font-weight:700;margin-top:12px">⌨️ Atalhos</div>
     <div class="keys"><b>WASD / setas</b><span>andar ou dirigir</span><b>1–4</b><span>arar, plantar, tratar, colher</span><b>5</b><span>ajudante assume a máquina</span><b>Q</b><span>descer ou subir na máquina</span><b>F</b><span>falar / interagir</span><b>E</b><span>loja e gestão</span><b>V</b><span>vender o silo</span><b>Z</b><span>zoom</span><b>C</b><span>câmera livre</span><b>H</b><span>minha fazenda</span><b>G</b><span>guia</span><b>M</b><span>som liga/desliga</span><b>P</b><span>pausar</span><b>Esc</b><span>fechar janela / ajustes</span></div>
   </div>
@@ -197,6 +198,7 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px so
   <button class="btn w" id="bHow">📖 Como jogar</button>
   <button class="btn w" id="bNew" style="display:none">Novo jogo</button>
   <div class="help"><b>PC:</b> WASD ou setas para dirigir · 1–4 equipamento · Q desce/a pé · F ação · 5 ajudante · L loja · G guia<br><b>Celular:</b> arraste o dedo na tela para dirigir o trator</div>
+  <div class="help" id="medAviso" style="display:none"><span id="medTxt"></span> <button class="btn w" id="medBt" style="font-size:13px;padding:3px 9px"></button></div>
 </div></div>
 
 <div class="ovl" id="news"><div class="panel">
@@ -741,7 +743,7 @@ function toast(msg){const d=document.createElement('div');d.className='toast';d.
 
 /* ---------- áudio ---------- */
 let AC=null,engG=null,mstep=0,mtime=0;
-const PKEY='roca-prefs';const PREF=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}const n=(v,d)=>typeof v==='number'&&v>=0&&v<=1?v:d;return{mv:n(o.mv,.8),sv:n(o.sv,.8),rm:o.rm===1?1:0}})();
+const PKEY='roca-prefs';const PREF=(()=>{let o={};try{o=JSON.parse(localStorage.getItem(PKEY))||{}}catch(e){}const n=(v,d)=>typeof v==='number'&&v>=0&&v<=1?v:d;return{mv:n(o.mv,.8),sv:n(o.sv,.8),rm:o.rm===1?1:0,md:o.md===0||o.md===1?o.md:navigator.globalPrivacyControl||navigator.doNotTrack==='1'?0:1,av:o.av===1?1:0}})();
 function savePref(){try{localStorage.setItem(PKEY,JSON.stringify(PREF))}catch(e){}}
 let sfxG=null,paused=false;
 function initAudio(){if(AC)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();sfxG=AC.createGain();sfxG.gain.value=PREF.sv;sfxG.connect(AC.destination);const o=AC.createOscillator(),f=AC.createBiquadFilter();engG=AC.createGain();o.type='sawtooth';o.frequency.value=48;f.type='lowpass';f.frequency.value=180;engG.gain.value=0;o.connect(f);f.connect(engG);engG.connect(sfxG);o.start()}catch(e){AC=null}}
@@ -1700,7 +1702,10 @@ function fixShape(d,v){if(typeof d==='number')return typeof v==='number'&&isFini
  if(d&&typeof d==='object'){if(!v||typeof v!=='object'||Array.isArray(v))return d;const o=Object.assign({},v);for(const k in d)o[k]=k in v?fixShape(d[k],v[k]):d[k];return o}
  return v===undefined?d:v}
 let saveWarn=0,foreign=false,staleTitle=false;
-function load(){let raw=null;try{raw=localStorage.getItem(KEY)}catch(e){}return loadFrom(raw)}
+let rawLido=null;
+// outra aba mudou o save? Ao recarregar, chega também o aviso do save que esta página já leu: esse não conta
+function saveMudou(){if(!staleTitle)return false;try{return localStorage.getItem(KEY)!==rawLido}catch(e){return true}}
+function load(){let raw=null;try{raw=localStorage.getItem(KEY)}catch(e){}rawLido=raw;return loadFrom(raw)}
 function loadFrom(raw){try{const j=JSON.parse(raw);if(!j||!j.S||j.S.v!==1)return false;S=fixShape(newState(),j.S);v2Load(j.S);for(const k of['helpers','rigs','machines','pets','masg','pasg','mcond','ghc'])S[k]=S[k].filter(x=>x!==null&&(typeof x==='object'||typeof x==='number'));if(j.S.tut===undefined)S.tut=S.mi>=6?99:0;if(!j.S.tv){if(S.tut>=8)S.tut=99;S.tv=2}S.job=Object.assign(newState().job,S.job);for(const k of['ind','goods','inv','tools'])S[k]=Object.assign(newState()[k],S[k]);while(S.owned.length<PF)S.owned.push(0);while(S.fcrop.length<PF)S.fcrop.push(0);if((j.S.tv||0)<3){const o=S.mi;S.mi=o<7?o:o===7?8:o<=13?o+2:o===14?17:o===15?18:19;S.tv=3}S.up=Object.assign(newState().up,S.up);S.day=Math.max(1,Math.round(S.day));S.tod=clamp(S.tod,0,.999);
  const[a,b,c,d]=Array.isArray(j.t)&&j.t.length===4&&j.t.every(Array.isArray)?j.t:[[],[],[],[]];if(a.length<=ftiles.length)for(let k=0;k<a.length;k++){const i=ftiles[k];st[i]=a[k]||0;cr[i]=b[k]||0;weed[i]=c[k]&1;spr[i]=c[k]>>1&1;fq[i]=c[k]>>2&3;g[i]=(d[k]||0)/100;stg[i]=Math.min(3,g[i]*4|0)}
  if(Array.isArray(j.p)&&isFinite(j.p[0])&&isFinite(j.p[1])){P.x=clamp(+j.p[0],0,WW);P.y=clamp(+j.p[1],0,WH)}return true}catch(e){return false}}
@@ -1797,7 +1802,7 @@ const openShop=()=>{$('#shop').classList.add('show');renderShop()};
 $('#bShop').onclick=()=>{if(TABS2.some(t=>t[0]===tab))tab='maq';openShop()};$('#bFarm').onclick=()=>{if(!TABS2.some(t=>t[0]===tab))tab='nivel';openShop()};$('#bSell').onclick=()=>sellAll();
 $('#bSnd').onclick=openOpts;
 function optsUI(){$('#oMus').value=Math.round(PREF.mv*100);$('#oMusV').textContent=Math.round(PREF.mv*100)+'%';$('#oSfx').value=Math.round(PREF.sv*100);$('#oSfxV').textContent=Math.round(PREF.sv*100)+'%';
- $('#oMute').textContent=S.sound?'🔊 Ligado':'🔇 Mudo';$('#oRm').textContent=PREF.rm?'✔ Ligado':'Desligado';$('#oPause').textContent=paused?'▶ Continuar':'⏸️ Pausar'}
+ $('#oMute').textContent=S.sound?'🔊 Ligado':'🔇 Mudo';$('#oRm').textContent=PREF.rm?'✔ Ligado':'Desligado';$('#oMed').textContent=PREF.md?'✔ Ligado':'Desligado';$('#oPause').textContent=paused?'▶ Continuar':'⏸️ Pausar'}
 function openOpts(){optsUI();$('#opts').classList.add('show');sfx.tick(520)}
 function closeOpts(){$('#opts').classList.remove('show')}
 function toggleMute(){S.sound=S.sound?0:1;optsUI();hud();toast(S.sound?'🔊 Som ligado':'🔇 Som desligado')}
@@ -1805,7 +1810,7 @@ function setPause(v){if(foreign&&!v)return;paused=!!v;$('#pauseOv').classList.to
 $('#oClose').onclick=closeOpts;$('#opts').onclick=e=>{if(e.target.id==='opts')closeOpts()};
 $('#oMus').oninput=e=>{PREF.mv=+e.target.value/100;optsUI();savePref()};
 $('#oSfx').oninput=e=>{PREF.sv=+e.target.value/100;if(sfxG)sfxG.gain.value=PREF.sv;optsUI();savePref()};$('#oSfx').onchange=()=>sfx.coin();
-$('#oMute').onclick=toggleMute;$('#oRm').onclick=()=>{PREF.rm=PREF.rm?0:1;if(PREF.rm)trauma=0;savePref();optsUI()};
+$('#oMute').onclick=toggleMute;$('#oMed').onclick=$('#medBt').onclick=()=>{PREF.md=PREF.md?0:1;PREF.av=1;savePref();optsUI();medUI()};$('#oRm').onclick=()=>{PREF.rm=PREF.rm?0:1;if(PREF.rm)trauma=0;savePref();optsUI()};
 $('#oPause').onclick=()=>{setPause(!paused);if(paused)closeOpts()};$('#pauseOv').onclick=()=>{if(foreign)location.reload();else setPause(false)};
 addEventListener('storage',e=>{if(e.key!==KEY||foreign)return;if(!started){staleTitle=true;return}foreign=true;setPause(true);closeOpts();
  $('#pauseOv').firstElementChild.innerHTML='🗂️ O jogo foi aberto em outra aba<small>Esta aba parou para não apagar o progresso da outra. Toque para recarregar com o save mais recente.</small>'});
@@ -1993,6 +1998,24 @@ function render(dt){
   const l=Math.hypot(joy.dx,joy.dy),m=l>45?45/l:1;fctx.fillStyle='rgba(242,194,48,.9)';fctx.beginPath();fctx.arc(joy.ox+joy.dx*m,joy.oy+joy.dy*m,22,0,7);fctx.fill();fctx.strokeStyle='#33241a';fctx.stroke()}
 }
 
+/* ---------- medição de velocidade ---------- */
+/* Uma linha anônima por visita: até 3 min de jogo, ou ao sair depois de 20 s. Só no site publicado e só com PREF.md ligado.
+   Tabela, limites e resumo: design/medicoes.md */
+const MED={h:[new Uint32Array(1001),new Uint32Array(1001)],s:0,trav:0,t:0,fim:0,abriu:null,html:null,rev:false};
+const MEDURL='https://vfvrcnygiqrjoyqrtqdh.supabase.co/rest/v1/medicoes',MEDKEY='sb_publishable_V9boXuTtJN5_b9LyjD8W_A_ruIyZRrn';
+function medUI(){$('#medTxt').textContent=PREF.md?'📊 O jogo envia medições anônimas de velocidade, sem nome nem save.':'📊 Medições desligadas. Nada será enviado.';$('#medBt').textContent=PREF.md?'Desligar':'Ligar'}
+function medAbriu(had){medUI();if(!PREF.av&&PREF.md)$('#medAviso').style.display='';MED.rev=!!(had||navigator.serviceWorker&&navigator.serviceWorker.controller);if(document.hidden)return;MED.abriu=Math.round(performance.now());const n=performance.getEntriesByType('navigation')[0];if(n&&n.responseEnd>0)MED.html=Math.round(n.responseEnd)}
+function medFrame(t){if(MED.fim)return;if(!started||paused||document.hidden){MED.t=0;return}const d=t-MED.t,ok=MED.t>0&&d>0;MED.t=t;if(!ok)return;
+ MED.s+=d/1000;if(d>100)MED.trav++;MED.h[zi>1?1:0][Math.min(1000,Math.max(1,Math.round(d)))]++;if(MED.s>=180)medEnvia()}
+function medPct(h,q){let n=0;for(const v of h)n+=v;if(n<60)return null;let k=0;for(let i=0;i<h.length;i++){k+=h[i];if(k>=n*q)return i}return null}
+function medEnvia(){if(MED.fim||MED.s<20)return;MED.fim=1;if(!PREF.md||location.hostname!=='gabrielseibel.github.io')return;
+ const u=navigator.userAgent,ipad=/iPad/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1,lm=new Date(document.lastModified),[p,l]=MED.h;
+ const d={versao:isNaN(lm)||Math.abs(lm-performance.timeOrigin)<9e3?'sem-data':lm.toISOString().slice(0,16),aparelho:ipad||/Android(?!.*Mobile)/.test(u)?'tablet':/Mobi/.test(u)?'celular':'pc',
+  sistema:/Android/.test(u)?'android':ipad||/iPhone|iPod/.test(u)?'ios':/Windows/.test(u)?'windows':/Mac OS/.test(u)?'mac':/Linux|CrOS/.test(u)?'linux':'outro',
+  navegador:/Edg/.test(u)?'edge':/SamsungBrowser/.test(u)?'samsung':/Firefox|FxiOS/.test(u)?'firefox':/Chrome|CriOS/.test(u)?'chrome':/Safari/.test(u)?'safari':'outro',
+  revisita:MED.rev,abriu_ms:MED.abriu,html_ms:MED.html,segundos:Math.min(3600,Math.round(MED.s)),quadro_p50:medPct(p,.5),quadro_p95:medPct(p,.95),longe_p50:medPct(l,.5),longe_p95:medPct(l,.95),travadas:MED.trav};
+ try{fetch(MEDURL,{method:'POST',keepalive:true,credentials:'omit',referrerPolicy:'no-referrer',headers:{apikey:MEDKEY,'content-type':'application/json',prefer:'return=minimal'},body:JSON.stringify(d)}).catch(()=>{})}catch(e){}}
+
 /* ---------- laço principal ---------- */
 let last=0,hudT=0,saveT=0,misT=0,shopT=0;
 function step(dt){
@@ -2008,9 +2031,9 @@ function step(dt){
  saveT+=dt;if(saveT>8){saveT=0;if(started)save()}
  music(dt);coach(dt);
 }
-function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(catching){requestAnimationFrame(frame);return}if(paused){music(dt)}else step(dt);paintWorld(5);render(paused?0:dt);requestAnimationFrame(frame)}
-addEventListener('visibilitychange',()=>{if(document.hidden&&started)save()});
-addEventListener('pagehide',()=>{if(started)save()});
+function frame(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;medFrame(t);if(catching){requestAnimationFrame(frame);return}if(paused){music(dt)}else step(dt);paintWorld(5);render(paused?0:dt);requestAnimationFrame(frame)}
+addEventListener('visibilitychange',()=>{if(document.hidden&&started){save();medEnvia()}});
+addEventListener('pagehide',()=>{if(started){save();medEnvia()}});
 
 /* jogar sem internet: sw.js guarda o jogo no aparelho depois da primeira visita */
 let offMsg=0;const offToast=()=>{offMsg=0;toast('📴 Pronto! Agora o jogo também abre sem internet.')};
@@ -2026,12 +2049,12 @@ S=newState();let had=false,corrupt=false;try{had=load();if(had)localStorage.setI
 $('#bTalk').onclick=doAct;$('#bBomb').onclick=bomb;$('#bSonar').onclick=sonar;$('#bExit').onclick=()=>{if(MODE==='mine')exitMine()};$('#tforge').onclick=()=>{closeTalk();tab='forja';openShop()};$('#bFoot').onclick=alight;$('#events').onclick=e=>{const d=e.target.closest('[data-ev]');if(!d)return;const ev=EVS.find(x=>x.id===+d.dataset.ev);if(ev&&ev.pos){GOAL={ev};toast('📍 Siga a seta dourada até '+ev.ico+'.')}};
 setInterval(()=>{if(document.hidden&&started&&!paused){for(let i=0;i<20;i++)step(.05)}},1000);$('#tbye').onclick=closeTalk;
 $('#tgift').onclick=()=>{if(!talk||talk.gc<0)return;const p=talk.p,fr=frOf(p.id),c=talk.gc;take(c,10);fr.gday=S.day;sfx.buy();if(c===p.fav){addFr(p,60);say('É o meu preferido! '+CROPS[c].name+' fresquinho... Você me conhece mesmo!')}else{addFr(p,30);say('Que gentileza! Obrigado pelo presente. '+CROPS[c].ico)}refreshTalk();hud();save()};
-$('#bPlay').disabled=false;$('#bPlay').textContent=had?'▶ Continuar':'▶ Jogar';if(had)$('#bNew').style.display='';
-$('#bPlay').onclick=()=>{if(staleTitle){$('#bPlay').textContent='Atualizando o save…';location.reload();return}initAudio();if(AC&&AC.state==='suspended')AC.resume();const go=()=>{if(staleTitle){location.reload();return}started=true;$('#title').classList.remove('show');sfx.buy();
+medAbriu(had);$('#bPlay').disabled=false;$('#bPlay').textContent=had?'▶ Continuar':'▶ Jogar';if(had)$('#bNew').style.display='';
+$('#bPlay').onclick=()=>{if(saveMudou()){$('#bPlay').textContent='Atualizando o save…';location.reload();return}initAudio();if(AC&&AC.state==='suspended')AC.resume();const go=()=>{if(saveMudou()){location.reload();return}started=true;if(!PREF.av){PREF.av=1;savePref()}$('#title').classList.remove('show');sfx.buy();
 hud();if(had&&S.news<2){S.news=2;$('#news').classList.add('show')}else S.news=2;$('#bPlay').disabled=$('#bNew').disabled=false;if(offMsg)offToast()};
 if(had){$('#bPlay').disabled=$('#bNew').disabled=true;catchUp(go)}else go()};
 let armed=0;$('#bNew').onclick=()=>{if(!armed){armed=1;$('#bNew').textContent='Apagar o progresso? Toque de novo';$('#bNew').classList.add('r');return}
- try{localStorage.removeItem(KEY)}catch(e){}reset();$('#bNew').style.display='none';$('#bPlay').textContent='▶ Jogar'};
+ try{localStorage.removeItem(KEY)}catch(e){}rawLido=null;reset();$('#bNew').style.display='none';$('#bPlay').textContent='▶ Jogar'};
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{});
 window.__farm={render:(d)=>render(d),toggleCam,setZ:v=>{zi=v;resize()},get BG(){return BG},get paused(){return paused},get foreign(){return foreign},get started(){return started},PREF,enterMine,exitMine,get ML(){return ML},MP,get MODE(){return MODE},PW,industryTick,isParked,set evT(v){evT=v},get S(){return S},P,ME,get CTRL(){return CTRL},board,alight,addEv,get EVS(){return EVS},fphase,get PETS(){return PETS},TUT,folk,get M(){return M},step,st,ftiles,SITES,SITE,AN,FISH,WORLDS,AG,VIS,ZOO,AUX,CROPS,FIELDS,GOODS,MISSIONS,buildSite,moveWorld,goSite,save,openTab(t){tab=t;openShop()},setWx(k){S.wxn=k},cr,g,fid,newDay,spawnMachines,hud,buildGrass,drawWorld(){drawWorld();paintWorld(1e9)},TILES,world,get ckLeft(){return ckLeft},rankPos,levelPct,FC,cam};
 requestAnimationFrame(frame);

@@ -45,6 +45,8 @@ Como tudo roda no navegador, o save fica no seu aparelho e pode ser editado por 
 O jogo é o `index.html` mais as músicas da pasta `music/` e as fontes da pasta `fonts/` (Pixelify Sans e Silkscreen, licença OFL), sem dependências nem build. O atlas de imagens vai embutido em WebP sem perda; o original editável é `art/atlas.png`.
 
 **Sem internet:** depois da primeira visita, o `sw.js` guarda a página e as fontes no aparelho, e cada música na primeira vez que toca. Com internet, o jogo busca sempre a versão nova; a cópia guardada só entra se a rede falhar ou demorar mais de 3 segundos.
+
+**Medições de velocidade:** o jogo publicado envia, uma vez por visita, números anônimos (tempo para abrir, fluidez, travadas, tipo de aparelho, sistema, navegador e versão). Sem nome, save ou identificador. O jogador é avisado na tela inicial e pode desligar ali ou em ⚙️ Ajustes. Detalhes em `design/medicoes.md`.
 Documento de design do guia: `design/gdd/guia-do-jogador.md`.
 
 ## Arte e ferramentas
