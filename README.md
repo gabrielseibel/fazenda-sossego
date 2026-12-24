@@ -42,7 +42,7 @@ Como tudo roda no navegador, o save fica no seu aparelho e pode ser editado por 
 - **PC:** WASD ou setas para andar/dirigir · 1–4 equipamento · Q desce (a pé) · F ação (falar, entrar, resolver evento) · 5 ajudante · B bomba e N sonar (na mina) · L loja · H minha fazenda · G guia · V vender · Z zoom
 - **Celular:** arraste o dedo na tela para dirigir
 
-O jogo é o `index.html` mais as músicas da pasta `music/`, sem dependências nem build.
+O jogo é o `index.html` mais as músicas da pasta `music/` e as fontes da pasta `fonts/` (Pixelify Sans e Silkscreen, licença OFL), sem dependências nem build.
 Documento de design do guia: `design/gdd/guia-do-jogador.md`.
 
 ## Arte e ferramentas
