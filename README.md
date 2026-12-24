@@ -43,6 +43,8 @@ Como tudo roda no navegador, o save fica no seu aparelho e pode ser editado por 
 - **Celular:** arraste o dedo na tela para dirigir
 
 O jogo é o `index.html` mais as músicas da pasta `music/` e as fontes da pasta `fonts/` (Pixelify Sans e Silkscreen, licença OFL), sem dependências nem build.
+
+**Sem internet:** depois da primeira visita, o `sw.js` guarda a página e as fontes no aparelho, e cada música na primeira vez que toca. Com internet, o jogo busca sempre a versão nova; a cópia guardada só entra se a rede falhar ou demorar mais de 3 segundos.
 Documento de design do guia: `design/gdd/guia-do-jogador.md`.
 
 ## Arte e ferramentas
